@@ -46,6 +46,8 @@ main{padding:0 14px calc(env(safe-area-inset-bottom) + 40px)}
 .day{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3px;position:relative}
 .day .n{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500}
 .day .h{font-size:9px;line-height:1.1;margin-top:1px;color:var(--sun);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 1px}
+.day .c{position:absolute;top:0;left:5px;font-size:9px;font-weight:600;color:var(--sub);line-height:1}
+.day.period .c{color:var(--period)}
 .day.sat .n{color:var(--sat)}
 .day.sun .n,.day.hol .n{color:var(--sun)}
 .day.fertile .n{background:var(--fertile)}
@@ -163,7 +165,7 @@ function holidayName(n){const k=key(n);return holidaysOf(+k.slice(0,4))[k]||(S.c
 /* ---------- 저장 ---------- */
 const SK='dalmada-v1'; let mem=null;
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(SK))}catch(e){s=mem}
-  return Object.assign({days:[],customHol:[],manual:false,cycle:28,len:5},s||{})}
+  return Object.assign({days:[],customHol:[],manual:false,cycle:28,len:6},s||{})}
 function save(){mem=JSON.parse(JSON.stringify(S));try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 let S=load();
 
@@ -180,21 +182,23 @@ function calc(){
   const t=todayDn(), mark={period:new Set(ds),pred:new Set(),ovu:new Set(),fertile:new Set()};
   const addOvu=o=>{mark.ovu.add(o);for(let n=o-5;n<=o+1;n++)if(n!==o)mark.fertile.add(n)};
   for(let i=1;i<periods.length;i++){const g=periods[i].s-periods[i-1].s; if(g>=15&&g<=60)addOvu(periods[i].s-14)}
-  let next=null,late=0,nextOvu=null,last=periods[periods.length-1]||null;
+  let next=null,late=0,nextOvu=null,last=periods[periods.length-1]||null; const starts=periods.map(p=>p.s);
   if(last){
     next=last.s+cycle; if(next<t){late=t-next;}
     const first=late?t:next;
-    for(let i=0;i<18;i++){const s=first+i*cycle;
+    for(let i=0;i<18;i++){const s=first+i*cycle; if(s>t)starts.push(s);
       for(let n=s;n<s+len;n++)if(!mark.period.has(n))mark.pred.add(n);
       const o=s-14; if(o>last.e){addOvu(o); if(nextOvu===null&&o>=t)nextOvu=o}}
   }
   mark.period.forEach(n=>{mark.fertile.delete(n);mark.ovu.delete(n)});
-  return{periods,cycle,len,autoCycle,count:recent.length,mark,next,late,nextOvu,last,t};
+  return{periods,cycle,len,autoCycle,count:recent.length,mark,next,late,nextOvu,last,t,starts};
 }
 
 /* ---------- 화면 ---------- */
 let C;
 const $=id=>document.getElementById(id);
+function cycleDay(n){const a=C.starts;let s=null;for(let i=0;i<a.length&&a[i]<=n;i++)s=a[i];
+  if(s===null)return 0;const d=n-s+1;return d<=99?d:0}
 function range(){
   const t=fromDn(todayDn()); let sy=t.y-1, sm=0;
   if(S.days.length){const f=fromDn(Math.min(...S.days.map(keyToDn))); if(f.y<sy){sy=f.y}}
@@ -207,11 +211,11 @@ function render(){
     html+=`<section class="month" id="m-${y}-${m}"><h2>${y}년 ${m+1}월</h2><div class="grid">`;
     for(let i=0;i<w0;i++)html+='<div></div>';
     for(let d=1;d<=dim;d++){const n=first+d-1,w=(w0+d-1)%7,h=holidayName(n);
-      const c=['day']; if(w===6)c.push('sat'); if(w===0)c.push('sun'); if(h)c.push('hol');
+      const cd=cycleDay(n); const c=['day']; if(w===6)c.push('sat'); if(w===0)c.push('sun'); if(h)c.push('hol');
       if(mark.period.has(n))c.push('period'); else if(mark.pred.has(n))c.push('predring');
       else if(mark.ovu.has(n))c.push('ovu'); else if(mark.fertile.has(n))c.push('fertile');
       if(n===t)c.push('today');
-      html+=`<button class="${c.join(' ')}" data-n="${n}"><span class="n">${d}</span>${h?`<span class="h">${h}</span>`:''}</button>`;}
+      html+=`<button class="${c.join(' ')}" data-n="${n}">${cd?`<span class="c">${cd}</span>`:''}<span class="n">${d}</span>${h?`<span class="h">${h}</span>`:''}</button>`;}
     html+='</div></section>';
   }
   $('cal').innerHTML=html; renderSummary();
@@ -249,6 +253,7 @@ function openDay(n){
   else if(m.pred.has(n))info.push('생리 예정');
   else if(m.ovu.has(n))info.push('배란 예정일');
   else if(m.fertile.has(n))info.push('가임기');
+  const cd0=cycleDay(n); if(cd0)info.push(`주기 ${cd0}일째`);
   const o=fromDn(n), custom=S.customHol.includes(k), official=!!holidaysOf(o.y)[k];
   let b='';
   if(!has){b+=`<button class="act pri" data-a="start">생리 시작일로 기록 (${C.len}일간 표시)</button>
@@ -289,7 +294,7 @@ function openSettings(){
     $('fMsg').textContent='복사했어요. 메모장 같은 곳에 붙여 두세요.'};
   $('bLoad').onclick=()=>{try{const o=JSON.parse($('fData').value);
       if(!Array.isArray(o.days)||o.days.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)))throw 0;
-      S=Object.assign({days:[],customHol:[],manual:false,cycle:28,len:5},o);
+      S=Object.assign({days:[],customHol:[],manual:false,cycle:28,len:6},o);
       if(!Array.isArray(S.customHol))S.customHol=[];
       save();render();$('fMsg').textContent='복원했어요.'}
     catch(e){$('fMsg').textContent='형식이 맞지 않아요. 백업 글자를 그대로 붙여넣어 주세요.'}};
