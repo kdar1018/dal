@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="달마다">
+<meta name="theme-color" content="#fff8f6">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>달마다</title>
+<style>
+:root{
+  --bg:#fff8f6; --card:#ffffff; --ink:#2b2326; --sub:#8c7f84; --line:#f0e4e2;
+  --period:#e8557a; --period-soft:#fde3ea; --ovu:#1f9c97; --fertile:#dff3f1;
+  --sat:#2f6fde; --sun:#e03131;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+
+header{position:sticky;top:0;z-index:10;background:var(--bg);
+  padding:calc(env(safe-area-inset-top) + 10px) 14px 0;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.bar h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.5px}
+.bar .btns{display:flex;gap:8px}
+.chip{font-size:14px;font-weight:600;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.summary{margin:10px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.summary .main{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.summary .main b{color:var(--period)}
+.summary .rows{margin-top:6px;font-size:13px;color:var(--sub);line-height:1.6}
+.summary .rows span{color:var(--ink);font-weight:600}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:0 2px 8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.lg-p{background:var(--period)} .lg-pp{border:1.5px dashed var(--period)}
+.lg-o{border:2px solid var(--ovu)} .lg-f{background:var(--fertile)}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:600;color:var(--sub);padding:4px 0 6px}
+.dow div:first-child{color:var(--sun)} .dow div:last-child{color:var(--sat)}
+
+main{padding:0 14px calc(env(safe-area-inset-bottom) + 40px)}
+.month h2{font-size:18px;font-weight:800;margin:22px 4px 8px;letter-spacing:-.3px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+.day{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3px;position:relative}
+.day .n{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500}
+.day .h{font-size:9px;line-height:1.1;margin-top:1px;color:var(--sun);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 1px}
+.day.sat .n{color:var(--sat)}
+.day.sun .n,.day.hol .n{color:var(--sun)}
+.day.fertile .n{background:var(--fertile)}
+.day.ovu .n{box-shadow:inset 0 0 0 2px var(--ovu);background:var(--fertile)}
+.day.pred .n{box-shadow:inset 0 0 0 1.5px var(--period);background:var(--period-soft)}
+.day.pred .n{outline:0;border:0}
+.day.period .n{background:var(--period);color:#fff!important;font-weight:700;box-shadow:none}
+.day.today .n{font-weight:800}
+.day.today::before{content:"오늘";position:absolute;top:-9px;font-size:9px;font-weight:700;color:var(--ink)}
+.day.today .n::after{content:"";position:absolute;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--ink);top:0}
+.day.pred .n{background-image:none}
+.day.predring .n{background:var(--period-soft);box-shadow:none;border:1.5px dashed var(--period)}
+
+.scrim{position:fixed;inset:0;background:rgba(40,25,30,.35);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:22px 22px 0 0;
+  padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .22s ease;max-height:86vh;overflow:auto}
+.open .scrim{display:block} .sheet.on{transform:none}
+.sheet h3{margin:0 0 2px;font-size:19px;font-weight:800}
+.sheet .info{font-size:13px;color:var(--sub);margin-bottom:14px;min-height:18px}
+.act{display:block;width:100%;text-align:center;padding:14px;border-radius:14px;font-size:16px;font-weight:700;margin-top:8px;background:#f6efee}
+.act.pri{background:var(--period);color:#fff}
+.act.ghost{background:none;color:var(--sub);font-weight:600}
+.field{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.field small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.field input[type=number]{width:70px;font:inherit;text-align:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.field input[type=checkbox]{width:22px;height:22px;accent-color:var(--period)}
+textarea{width:100%;height:90px;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px ui-monospace,monospace}
+.msg{font-size:12px;color:var(--ovu);min-height:16px;margin-top:6px}
+.note{font-size:11px;color:var(--sub);line-height:1.5;margin-top:14px}
+</style>
+</head>
+<body>
+<header id="hd">
+  <div class="bar">
+    <h1>달마다</h1>
+    <div class="btns">
+      <button class="chip" id="btnToday">오늘</button>
+      <button class="chip" id="btnSet">설정</button>
+    </div>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="legend">
+    <span><i class="lg-p"></i>생리</span><span><i class="lg-pp"></i>생리 예정</span>
+    <span><i class="lg-o"></i>배란 예정일</span><span><i class="lg-f"></i>가임기</span>
+  </div>
+  <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+</header>
+<main id="cal"></main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="daySheet"></div>
+<div class="sheet" id="setSheet"></div>
+
+<script>
+/* ---------- 날짜 도구 (하루 단위 정수) ---------- */
+const DAY=864e5;
+const dn=(y,m,d)=>Math.round(Date.UTC(y,m,d)/DAY);            // m: 0~11
+const fromDn=n=>{const t=new Date(n*DAY);return{y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate(),w:t.getUTCDay()}};
+const key=n=>new Date(n*DAY).toISOString().slice(0,10);
+const keyToDn=k=>{const[a,b,c]=k.split('-').map(Number);return dn(a,b-1,c)};
+const todayDn=()=>{const t=new Date();return dn(t.getFullYear(),t.getMonth(),t.getDate())};
+const WK=['일','월','화','수','목','금','토'];
+const fmt=n=>{const o=fromDn(n);return `${o.m+1}월 ${o.d}일(${WK[o.w]})`};
+
+/* ---------- 공휴일 ---------- */
+//HOLIDAY-START
+const LUNAR={ // 설날, 부처님오신날, 추석 (양력)
+ 2024:['02-10','05-15','09-17'],2025:['01-29','05-05','10-06'],2026:['02-17','05-24','09-25'],
+ 2027:['02-07','05-13','09-15'],2028:['01-27','05-02','10-03'],2029:['02-13','05-20','09-22'],
+ 2030:['02-03','05-09','09-12']};
+const EXTRA={'2024-04-10':'국회의원선거','2024-10-01':'임시공휴일','2025-01-27':'임시공휴일','2025-06-03':'대통령선거',
+ '2026-06-03':'지방선거','2028-04-12':'국회의원선거'};
+function lunarOf(y){
+  if(LUNAR[y])return LUNAR[y].map(s=>{const[m,d]=s.split('-').map(Number);return dn(y,m-1,d)});
+  try{ // 표에 없는 해는 기기의 음력 달력으로 계산
+    const f=new Intl.DateTimeFormat('en-u-ca-dangi',{month:'numeric',day:'numeric',timeZone:'UTC'});
+    const want={'1-1':0,'4-8':1,'8-15':2},out=[null,null,null];
+    for(let n=dn(y,0,1);n<=dn(y,11,31);n++){
+      const p=f.formatToParts(new Date(n*DAY));
+      const mo=p.find(x=>x.type==='month').value,da=p.find(x=>x.type==='day').value;
+      if(/bis|L/i.test(mo))continue;
+      const i=want[mo+'-'+da]; if(i!==undefined&&out[i]===null)out[i]=n;
+    }
+    return out;
+  }catch(e){return[null,null,null]}
+}
+const holCache={};
+function holidaysOf(y){
+  if(holCache[y])return holCache[y];
+  const map=new Map(); const add=(n,name)=>{if(n==null)return;const k=key(n);map.set(k,map.has(k)?map.get(k).concat(name):[name])};
+  const fixed=[[0,1,'신정',0],[2,1,'삼일절',1],[4,5,'어린이날',2],[5,6,'현충일',0],[7,15,'광복절',1],[9,3,'개천절',1],[9,9,'한글날',1],[11,25,'성탄절',1]];
+  if(y>=2026){fixed.push([4,1,'노동절',1],[6,17,'제헌절',1])}
+  fixed.forEach(([m,d,name])=>add(dn(y,m,d),name));
+  const[seol,buddha,chu]=lunarOf(y);
+  if(seol!=null){add(seol-1,'설날 연휴');add(seol,'설날');add(seol+1,'설날 연휴')}
+  add(buddha,'부처님오신날');
+  if(chu!=null){add(chu-1,'추석 연휴');add(chu,'추석');add(chu+1,'추석 연휴')}
+  // 대체공휴일: [기준일, 마지막날] 을 날짜순으로 처리
+  const trig=[]; const w=n=>fromDn(n).w, dup=n=>map.get(key(n)).length>1;
+  fixed.forEach(([m,d,name,rule])=>{const n=dn(y,m,d);
+    if(rule===1&&(w(n)===0||w(n)===6))trig.push([n,n]);
+    if(rule===2&&(w(n)===0||w(n)===6||dup(n)))trig.push([n,n]);});
+  if(buddha!=null&&(w(buddha)===0||w(buddha)===6))trig.push([buddha,buddha]);
+  [seol,chu].forEach(c=>{if(c==null)return;
+    if([c-1,c,c+1].some(n=>w(n)===0||dup(n)))trig.push([c-1,c+1]);});
+  trig.sort((a,b)=>a[0]-b[0]).forEach(([,last])=>{
+    let n=last+1; while(w(n)===0||w(n)===6||map.has(key(n)))n++;
+    map.set(key(n),['대체공휴일']);});
+  Object.keys(EXTRA).forEach(k=>{if(k.startsWith(y+'-')&&!map.has(k))map.set(k,[EXTRA[k]])});
+  const out={}; map.forEach((v,k)=>out[k]=v[0]); return holCache[y]=out;
+}
+//HOLIDAY-END
+function holidayName(n){const k=key(n);return holidaysOf(+k.slice(0,4))[k]||(S.customHol.includes(k)?'휴일':'')}
+
+/* ---------- 저장 ---------- */
+const SK='dalmada-v1'; let mem=null;
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(SK))}catch(e){s=mem}
+  return Object.assign({days:[],customHol:[],manual:false,cycle:28,len:5},s||{})}
+function save(){mem=JSON.parse(JSON.stringify(S));try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+let S=load();
+
+/* ---------- 주기 계산 ---------- */
+function calc(){
+  const ds=[...new Set(S.days)].map(keyToDn).sort((a,b)=>a-b);
+  const periods=[]; ds.forEach(n=>{const p=periods[periods.length-1]; if(p&&n===p.e+1)p.e=n; else periods.push({s:n,e:n})});
+  const gaps=[]; for(let i=1;i<periods.length;i++){const g=periods[i].s-periods[i-1].s; if(g>=15&&g<=60)gaps.push(g)}
+  const recent=gaps.slice(-6);
+  const autoCycle=recent.length?Math.round(recent.reduce((a,b)=>a+b,0)/recent.length):null;
+  const cycle=(S.manual||!autoCycle)?S.cycle:autoCycle;
+  const lens=periods.slice(-6).map(p=>p.e-p.s+1);
+  const len=lens.length?Math.max(1,Math.round(lens.reduce((a,b)=>a+b,0)/lens.length)):S.len;
+  const t=todayDn(), mark={period:new Set(ds),pred:new Set(),ovu:new Set(),fertile:new Set()};
+  const addOvu=o=>{mark.ovu.add(o);for(let n=o-5;n<=o+1;n++)if(n!==o)mark.fertile.add(n)};
+  for(let i=1;i<periods.length;i++){const g=periods[i].s-periods[i-1].s; if(g>=15&&g<=60)addOvu(periods[i].s-14)}
+  let next=null,late=0,nextOvu=null,last=periods[periods.length-1]||null;
+  if(last){
+    next=last.s+cycle; if(next<t){late=t-next;}
+    const first=late?t:next;
+    for(let i=0;i<18;i++){const s=first+i*cycle;
+      for(let n=s;n<s+len;n++)if(!mark.period.has(n))mark.pred.add(n);
+      const o=s-14; if(o>last.e){addOvu(o); if(nextOvu===null&&o>=t)nextOvu=o}}
+  }
+  mark.period.forEach(n=>{mark.fertile.delete(n);mark.ovu.delete(n)});
+  return{periods,cycle,len,autoCycle,count:recent.length,mark,next,late,nextOvu,last,t};
+}
+
+/* ---------- 화면 ---------- */
+let C;
+const $=id=>document.getElementById(id);
+function range(){
+  const t=fromDn(todayDn()); let sy=t.y-1, sm=0;
+  if(S.days.length){const f=fromDn(Math.min(...S.days.map(keyToDn))); if(f.y<sy){sy=f.y}}
+  return{sy,sm,ey:t.y+2,em:11};
+}
+function render(){
+  C=calc(); const{mark,t}=C; const r=range(); let html='';
+  for(let y=r.sy,m=r.sm;y<r.ey||(y===r.ey&&m<=r.em);m===11?(y++,m=0):m++){
+    const first=dn(y,m,1), w0=fromDn(first).w, dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    html+=`<section class="month" id="m-${y}-${m}"><h2>${y}년 ${m+1}월</h2><div class="grid">`;
+    for(let i=0;i<w0;i++)html+='<div></div>';
+    for(let d=1;d<=dim;d++){const n=first+d-1,w=(w0+d-1)%7,h=holidayName(n);
+      const c=['day']; if(w===6)c.push('sat'); if(w===0)c.push('sun'); if(h)c.push('hol');
+      if(mark.period.has(n))c.push('period'); else if(mark.pred.has(n))c.push('predring');
+      else if(mark.ovu.has(n))c.push('ovu'); else if(mark.fertile.has(n))c.push('fertile');
+      if(n===t)c.push('today');
+      html+=`<button class="${c.join(' ')}" data-n="${n}"><span class="n">${d}</span>${h?`<span class="h">${h}</span>`:''}</button>`;}
+    html+='</div></section>';
+  }
+  $('cal').innerHTML=html; renderSummary();
+  document.querySelectorAll('.month').forEach(s=>s.style.scrollMarginTop=$('hd').offsetHeight+'px');
+}
+function renderSummary(){
+  const{next,late,nextOvu,last,cycle,len,count,t}=C; let h;
+  if(!last){h=`<div class="main">생리 시작한 날을 달력에서 눌러 주세요</div>
+    <div class="rows">기록이 쌓이면 주기와 다음 예정일, 배란일이 자동으로 계산돼요.</div>`;}
+  else{
+    const inPeriod=C.mark.period.has(t);
+    const main=late?`생리 예정일이 <b>${late}일 지났어요</b>`
+      :next===t?`<b>오늘</b>이 생리 예정일이에요`
+      :`다음 생리 <b>${fmt(next)}</b> · D-${next-t}`;
+    const src=(S.manual||!count)?(S.manual?'직접 지정':'기본값'):`최근 ${count}회 평균`;
+    h=`<div class="main">${main}</div><div class="rows">
+      ${inPeriod?`지금 <span>생리 ${t-last.s+1}일째</span> · `:''}오늘은 주기 <span>${t-last.s+1}일째</span><br>
+      ${nextOvu!==null?`배란 예정일 <span>${fmt(nextOvu)}</span>${nextOvu===t?' (오늘)':` · D-${nextOvu-t}`}<br>`:''}
+      주기 <span>${cycle}일</span> (${src}) · 생리 기간 <span>${len}일</span></div>`;
+  }
+  $('summary').innerHTML=h;
+}
+function goToday(smooth){const t=fromDn(todayDn());const el=$(`m-${t.y}-${t.m}`);
+  if(el)el.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'})}
+
+/* ---------- 날짜 시트 ---------- */
+function openSheet(id){document.body.classList.add('open');$(id).classList.add('on')}
+function closeSheets(){document.body.classList.remove('open');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'))}
+function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
+function openDay(n){
+  const k=key(n),m=C.mark,h=holidayName(n),info=[];
+  const has=m.period.has(n);
+  if(h)info.push(h);
+  if(has){const p=C.periods.find(p=>n>=p.s&&n<=p.e);info.push(`생리 ${n-p.s+1}일째`)}
+  else if(m.pred.has(n))info.push('생리 예정');
+  else if(m.ovu.has(n))info.push('배란 예정일');
+  else if(m.fertile.has(n))info.push('가임기');
+  const o=fromDn(n), custom=S.customHol.includes(k), official=!!holidaysOf(o.y)[k];
+  let b='';
+  if(!has){b+=`<button class="act pri" data-a="start">생리 시작일로 기록 (${C.len}일간 표시)</button>
+    <button class="act" data-a="one">이 날 하루만 생리일로 표시</button>`}
+  else{b+=`<button class="act pri" data-a="end">이 날까지로 끝내기 (뒤쪽 지우기)</button>
+    <button class="act" data-a="off">이 날만 지우기</button>
+    <button class="act" data-a="del">이번 생리 기록 전체 지우기</button>`}
+  if(!official)b+=`<button class="act" data-a="hol">${custom?'휴일 표시 해제':'휴일(빨간 날)로 표시'}</button>`;
+  b+='<button class="act ghost" data-a="x">닫기</button>';
+  $('daySheet').innerHTML=`<h3>${o.y}년 ${fmt(n)}</h3><div class="info">${info.join(' · ')}</div>${b}`;
+  $('daySheet').onclick=e=>{const a=e.target.dataset.a; if(!a)return;
+    const set=new Set(S.days), p=C.periods.find(p=>n>=p.s&&n<=p.e);
+    if(a==='start')for(let i=0;i<C.len;i++)set.add(key(n+i));
+    if(a==='one')set.add(k);
+    if(a==='off')set.delete(k);
+    if(a==='end'&&p)for(let i=n+1;i<=p.e;i++)set.delete(key(i));
+    if(a==='del'&&p)for(let i=p.s;i<=p.e;i++)set.delete(key(i));
+    if(a==='hol'){S.customHol=custom?S.customHol.filter(x=>x!==k):S.customHol.concat(k)}
+    S.days=[...set].sort(); save(); closeSheets(); if(a!=='x')keepScroll(render);};
+  openSheet('daySheet');
+}
+
+/* ---------- 설정 시트 ---------- */
+function openSettings(){
+  $('setSheet').innerHTML=`<h3>설정</h3><div class="info">기록은 이 기기 안에만 저장돼요.</div>
+  <label class="field"><div>주기를 직접 지정<small>끄면 최근 기록 평균으로 자동 계산</small></div><input type="checkbox" id="fManual" ${S.manual?'checked':''}></label>
+  <label class="field"><div>주기 길이(일)<small>직접 지정하거나 기록이 부족할 때 사용</small></div><input type="number" id="fCycle" min="15" max="60" value="${S.cycle}" inputmode="numeric"></label>
+  <label class="field"><div>기본 생리 기간(일)<small>첫 기록 전에 쓰는 값</small></div><input type="number" id="fLen" min="1" max="14" value="${S.len}" inputmode="numeric"></label>
+  <div class="field" style="display:block;border:0"><div>백업 / 옮기기<small>아래 글자를 복사해 두면 폰을 바꿔도 붙여넣어 복원할 수 있어요.</small></div>
+    <textarea id="fData"></textarea>
+    <button class="act" id="bCopy">백업 글자 복사</button>
+    <button class="act" id="bLoad">붙여넣은 글자로 복원</button><div class="msg" id="fMsg"></div></div>
+  <button class="act pri" id="bSave">저장하고 닫기</button>
+  <div class="note">배란일과 가임기는 주기에서 거꾸로 계산한 추정치예요. 주기가 불규칙하면 며칠씩 어긋날 수 있어서 피임이나 임신 계획의 근거로 쓰기에는 부족해요.</div>`;
+  $('fData').value=JSON.stringify(S);
+  $('bCopy').onclick=()=>{const ta=$('fData');ta.value=JSON.stringify(S);ta.select();
+    (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).catch(()=>document.execCommand('copy'));
+    $('fMsg').textContent='복사했어요. 메모장 같은 곳에 붙여 두세요.'};
+  $('bLoad').onclick=()=>{try{const o=JSON.parse($('fData').value);
+      if(!Array.isArray(o.days)||o.days.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)))throw 0;
+      S=Object.assign({days:[],customHol:[],manual:false,cycle:28,len:5},o);
+      if(!Array.isArray(S.customHol))S.customHol=[];
+      save();render();$('fMsg').textContent='복원했어요.'}
+    catch(e){$('fMsg').textContent='형식이 맞지 않아요. 백업 글자를 그대로 붙여넣어 주세요.'}};
+  $('bSave').onclick=()=>{const c=+$('fCycle').value,l=+$('fLen').value;
+    S.manual=$('fManual').checked; if(c>=15&&c<=60)S.cycle=Math.round(c); if(l>=1&&l<=14)S.len=Math.round(l);
+    save();closeSheets();keepScroll(render)};
+  openSheet('setSheet');
+}
+
+/* ---------- 시작 ---------- */
+$('cal').addEventListener('click',e=>{const b=e.target.closest('.day');if(b)openDay(+b.dataset.n)});
+$('scrim').onclick=closeSheets;
+$('btnToday').onclick=()=>goToday(true);
+$('btnSet').onclick=openSettings;
+render(); requestAnimationFrame(()=>goToday(false));
+let lastDay=todayDn();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayDn()!==lastDay){lastDay=todayDn();render();goToday(false)}});
+</script>
+</body>
+</html>
