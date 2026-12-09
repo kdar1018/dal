@@ -46,8 +46,9 @@ main{padding:0 14px calc(env(safe-area-inset-bottom) + 40px)}
 .day{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3px;position:relative}
 .day .n{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500}
 .day .h{font-size:9px;line-height:1.1;margin-top:1px;color:var(--sun);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 1px}
-.day .c{position:absolute;top:0;left:5px;font-size:9px;font-weight:600;color:var(--sub);line-height:1}
-.day.period .c{color:var(--period)}
+.day .c{position:absolute;top:0;left:calc(50% - 25px);font-size:9px;font-weight:600;color:var(--sub);line-height:1;z-index:2}
+.day.period .c{top:-3px;left:calc(50% - 26px);width:17px;height:17px;border-radius:50%;background:var(--period);color:#fff;
+  border:1.5px solid var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700}
 .day.sat .n{color:var(--sat)}
 .day.sun .n,.day.hol .n{color:var(--sun)}
 .day.fertile .n{background:var(--fertile)}
@@ -303,6 +304,17 @@ function openSettings(){
     save();closeSheets();keepScroll(render)};
   openSheet('setSheet');
 }
+
+/* ---------- 새 버전 자동 반영 ---------- */
+const VER='3';
+(function(){try{
+  fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/const VER='(\w+)'/); if(!m||m[1]===VER)return;
+    let tried=null; try{tried=sessionStorage.getItem('dal-tried')}catch(e){}
+    if(tried===m[1])return; try{sessionStorage.setItem('dal-tried',m[1])}catch(e){}
+    location.replace(location.pathname+'?v='+m[1]);
+  }).catch(()=>{});
+}catch(e){}})();
 
 /* ---------- 시작 ---------- */
 $('cal').addEventListener('click',e=>{const b=e.target.closest('.day');if(b)openDay(+b.dataset.n)});
